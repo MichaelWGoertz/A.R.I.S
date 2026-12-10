@@ -653,28 +653,73 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard
 <a id="bt-bridge"></a>
 # BehaviorTree-to-Gazebo Live Bridge (`aris_link`)
 
-`bt_gazebo_bridge` links Groot2 behavior tree edits (`aris_simulation.xml`) directly to ROS 2 and Gazebo with automatic hot-reloading. Any new `<Action>` nodes or ports added in Groot2 are automatically registered as stub actions so you can test tree logic immediately without recompiling C++.
+`bt_gazebo_bridge` links Groot2 behavior tree edits (`aris_simulation.xml`) directly to **ROS 2 Jazzy** and Gazebo with automatic hot-reloading. Any new `<Action>` nodes or ports added in Groot2 are automatically registered as stub actions so you can test tree logic immediately without recompiling C++.
 
 ## 1. Prerequisites
 
-- ROS 2 Humble (pre-installed in the Docker container)
-- `behaviortree_cpp` (v4)
-- `ament_index_cpp`
+- **ROS 2 Jazzy** (`source /opt/ros/jazzy/setup.bash`)
+- `behaviortree_cpp` (v4 — `ros-jazzy-behaviortree-cpp`)
+- `ament_index_cpp` (`ros-jazzy-ament-index-cpp`)
 - Groot2 (for visual editing)
 
 ## 2. Build Instructions
 
-Inside `/workspace/aris` in your Docker container, always build with `--symlink-install` so ROS 2 links directly to the source XML file in Git rather than a static copy:
+Source your ROS 2 Jazzy environment, then build `aris_behavior_tree` and `aris_link` with `--symlink-install` so ROS 2 links directly to the source XML file in Git rather than a static copy:
 
 ```bash
+source /opt/ros/jazzy/setup.bash
 cd /workspace/aris
 colcon build --packages-select aris_behavior_tree aris_link --symlink-install
 source install/setup.bash
 ```
 
+*(Note: If you previously built this workspace under ROS 2 Humble, remove `build/aris_link`, `build/aris_behavior_tree`, `install/aris_link`, and `install/aris_behavior_tree` before building under Jazzy so CMake does not cache Humble paths.)*
+
 ## 3. Running the Bridge
 
 Start the bridge node using the default `aris_simulation.xml` from `aris_behavior_tree`:
+
+```bash
+ros2 run aris_link bt_gazebo_bridge
+```
+
+### Optional: Override the XML Path
+
+To test a different behavior tree file without modifying code:
+
+```bash
+ros2 run aris_link bt_gazebo_bridge --ros-args -p tree_xml_path:=/path/to/custom_tree.xml
+```
+
+## 4. Live Editing Workflow with Groot2
+
+1. Launch `ros2 run aris_link bt_gazebo_bridge` in your ROS 2 Jazzy environment.
+2. Open `src/aris_behavior_tree/behavior_trees/aris_simulation.xml` in **Groot2**.
+3. Add, remove, or edit nodes and ports in the Groot2 editor.
+4. Press **Ctrl+S** to save.
+5. `bt_gazebo_bridge` detects the file change within ~150 ms, halts the active tree, registers any new nodes/ports automatically, and reloads the updated simulation live.
+   - *Note:* If an invalid or incomplete XML is saved, the bridge logs an error and continues running the last valid tree without crashing.
+
+## 5. Adding Real Gazebo Action Implementations
+
+By default, any `<Action>` defined in `aris_simulation.xml` runs as a `DynamicStubAction` that logs execution and returns `SUCCESS`. To replace a stub with real robot/Gazebo logic:
+
+1. Implement your C++ `BT::SyncActionNode` or `BT::StatefulActionNode` class in `src/aris_link/bt_gazebo_bridge.cpp`.
+2. Register it inside `registerRealNodes()` before `autoRegisterFromXML()` runs:
+
+```cpp
+void registerRealNodes(BT::BehaviorTreeFactory& factory, rclcpp::Node::SharedPtr ros_node)
+{
+  factory.registerNodeType<NavigateToPose>("NavigateToPose", ros_node);
+  factory.registerNodeType<CalculatePose>("CalculatePose", ros_node);
+}
+```
+
+3. Rebuild the package:
+
+```bash
+colcon build --symlink-install --packages-select aris_link
+```
 
 <a id="daily-workflow"></a>
 # Daily Development Workflow
