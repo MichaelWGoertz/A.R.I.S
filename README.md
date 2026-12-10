@@ -675,3 +675,435 @@ source install/setup.bash
 ## 3. Running the Bridge
 
 Start the bridge node using the default `aris_simulation.xml` from `aris_behavior_tree`:
+
+<a id="daily-workflow"></a>
+# Daily Development Workflow
+
+This section describes the recommended workflow for everyday development.
+
+The most important thing to understand is the difference between Docker and Git.
+
+**Docker manages the development environment. Git manages the source code and collaboration.**
+
+Your source code is stored on your computer and mounted into Docker. Therefore, changes made inside Docker are automatically saved to your repository.
+
+You do NOT need to commit, push, or rebuild Docker every time you modify a source file.
+
+## 1. Start your development environment
+
+Open Ubuntu and navigate to your repository:
+
+```bash
+cd ~/ARIS/REPOSITORY
+```
+
+Start Docker:
+
+```bash
+docker compose up -d
+```
+
+Connect VS Code:
+
+```bash
+code .
+```
+
+Select:
+
+```text
+Dev Containers: Reopen in Container
+```
+
+Alternatively, enter Docker manually:
+
+```bash
+docker compose exec robot-dev bash
+```
+
+## 2. Get the latest code from GitHub
+
+Before beginning work, synchronize your local repository with GitHub.
+
+Run this from the Ubuntu terminal outside Docker:
+
+```bash
+git pull
+```
+
+If you are using a shared development branch, make sure you are on the correct branch before pulling.
+
+## 3. Create a branch for your work
+
+Avoid having everyone make changes directly to the main branch.
+
+Create a separate branch for each feature or task.
+
+Example:
+
+```bash
+git switch -c feature/lidar-integration
+```
+
+Other examples:
+
+```bash
+git switch -c feature/motor-control
+
+git switch -c feature/nav2-setup
+
+git switch -c bugfix/encoder-feedback
+```
+
+Each developer should work on their own branch.
+
+## 4. Develop and test your code
+
+Edit files using VS Code.
+
+For ROS 2 development, use the Docker terminal.
+
+Example:
+
+```bash
+cd /workspace/aris
+
+colcon build
+
+source install/setup.bash
+
+ros2 run PACKAGE_NAME EXECUTABLE_NAME
+```
+
+You can modify source files directly in VS Code.
+
+Changes are automatically saved to your Ubuntu repository through the Docker bind mount.
+
+Normal source-code changes do NOT require rebuilding the Docker image.
+
+However, you generally need to rebuild the ROS 2 workspace after changing package code:
+
+```bash
+colcon build
+```
+
+## 5. Check your changes
+
+Before committing:
+
+```bash
+git status
+```
+
+Review the changes:
+
+```bash
+git diff
+```
+
+Make sure you are not committing unnecessary build files, temporary files, or personal configuration.
+
+## 6. Commit your changes
+
+From your Ubuntu terminal:
+
+```bash
+git add .
+```
+
+Commit:
+
+```bash
+git commit -m "Add LiDAR obstacle detection"
+```
+
+Use descriptive commit messages that explain what changed.
+
+Examples:
+
+```text
+Add motor controller interface
+
+Implement encoder feedback
+
+Update robot URDF
+
+Fix navigation launch configuration
+
+Add emergency stop functionality
+```
+
+## 7. Push your branch to GitHub
+
+```bash
+git push -u origin feature/lidar-integration
+```
+
+Replace the branch name with your actual branch.
+
+Your changes are now available on GitHub.
+
+## 8. Create a Pull Request
+
+On GitHub:
+
+1. Open the A.R.I.S. repository.
+2. Navigate to Pull Requests.
+3. Select New Pull Request.
+4. Select your feature branch as the source.
+5. Select the main development branch as the destination.
+6. Describe your changes.
+7. Submit the Pull Request.
+
+Have another team member review your changes before merging them.
+
+Once approved, merge the Pull Request.
+
+## 9. Update your local repository
+
+After your changes have been merged, switch back to the shared development branch and pull the latest changes.
+
+For example:
+
+```bash
+git switch main
+
+git pull
+```
+
+Then create a new feature branch for your next task.
+
+---
+
+<a id="git-collaboration"></a>
+# Git and Team Collaboration
+
+## Recommended Branch Structure
+
+Use the following branch structure:
+
+| Branch | Purpose |
+|---|---|
+| `main` | Stable, tested software |
+| `feature/*` | New functionality |
+| `bugfix/*` | Bug fixes |
+| `development` | Shared integration branch, if needed |
+
+For example:
+
+```text
+main
+  |
+  ├── feature/lidar-integration
+  |
+  ├── feature/motor-control
+  |
+  ├── feature/nav2-setup
+  |
+  └── bugfix/encoder-feedback
+```
+
+For a small team, you can also work directly from `main` with feature branches and Pull Requests. If you use a `development` branch, agree on that workflow as a team.
+
+## Important Git Commands
+
+| Command | Purpose |
+|---|---|
+| `git status` | Check modified files |
+| `git pull` | Download latest changes |
+| `git fetch` | Check for remote changes |
+| `git branch` | List local branches |
+| `git switch BRANCH` | Change branches |
+| `git switch -c BRANCH` | Create and switch to a branch |
+| `git add .` | Stage changes |
+| `git commit -m "MESSAGE"` | Save a local commit |
+| `git push` | Upload commits to GitHub |
+| `git log --oneline -10` | View recent commits |
+| `git diff` | Review modifications |
+
+## Handling Merge Conflicts
+
+A merge conflict occurs when two developers modify overlapping sections of the same file.
+
+If this happens:
+
+1. Stop and review the conflict.
+2. Open the affected files in VS Code.
+3. Find the conflict markers.
+4. Decide which changes should be kept.
+5. Remove the conflict markers.
+6. Test the resulting code.
+7. Commit the resolution.
+
+Do not blindly accept all incoming or outgoing changes.
+
+If you are unsure, ask the other developer who made the changes.
+
+## Important Team Practices
+
+- Always pull the latest code before beginning work.
+- Use feature branches rather than committing directly to the stable branch.
+- Commit frequently.
+- Write descriptive commit messages.
+- Test your changes before opening a Pull Request.
+- Do not commit Docker build artifacts.
+- Do not commit personal `.env` files or credentials.
+- Coordinate changes to shared configuration files.
+- Never force-push to shared branches unless the team explicitly agrees.
+
+---
+
+<a id="docker-commands"></a>
+# Common Docker Commands
+
+All commands below should be run from the repository root outside the container.
+
+| Command | Description |
+|---|---|
+| `docker compose build` | Build the Docker image |
+| `docker compose up -d` | Start the container |
+| `docker compose down` | Stop and remove the container |
+| `docker compose exec robot-dev bash` | Enter the running container |
+| `docker compose ps` | Check container status |
+| `docker compose logs` | View container logs |
+| `docker compose restart` | Restart the container |
+| `docker compose build --no-cache` | Rebuild the image without using cached build layers |
+
+### When should I rebuild Docker?
+
+You do NOT need to rebuild Docker when modifying normal ROS 2 source code.
+
+| Change | Required action |
+|---|---|
+| Modify Python node | `colcon build` if needed |
+| Modify C++ node | `colcon build` |
+| Modify launch file | No Docker rebuild |
+| Modify URDF | No Docker rebuild |
+| Modify YAML configuration | No Docker rebuild |
+| Add a ROS package | Install dependencies and `colcon build` |
+| Add an Ubuntu system dependency | Update Dockerfile and rebuild |
+| Modify Dockerfile | `docker compose build` |
+| Modify Compose configuration | Restart/recreate container as appropriate |
+
+---
+
+<a id="troubleshooting"></a>
+# Troubleshooting
+
+## Docker command not found
+
+Make sure Docker Desktop is running and WSL integration is enabled for your Ubuntu distribution.
+
+Test:
+
+```bash
+docker --version
+```
+
+## Cannot connect to Docker daemon
+
+Open Docker Desktop and wait until the Docker engine has started.
+
+Then try:
+
+```bash
+docker compose ps
+```
+
+## ROS 2 command not found
+
+Source ROS 2 manually:
+
+```bash
+source /opt/ros/humble/setup.bash
+```
+
+If your workspace has already been built:
+
+```bash
+source install/setup.bash
+```
+
+## Package not found
+
+Make sure the package exists inside `src/`.
+
+Rebuild:
+
+```bash
+cd /workspace/aris
+
+colcon build
+
+source install/setup.bash
+```
+
+## Permission denied when editing files
+
+Check file ownership:
+
+```bash
+ls -ln
+```
+
+The development user should match your local Ubuntu UID and GID.
+
+Verify:
+
+```bash
+id
+```
+
+Check your `.env` values against:
+
+```bash
+id -u
+id -g
+```
+
+If you change the IDs, rebuild the Docker image:
+
+```bash
+docker compose build
+docker compose up -d --force-recreate
+```
+
+## GitHub asks for a username and password
+
+GitHub does not accept normal account passwords for HTTPS Git operations.
+
+Authenticate using GitHub CLI:
+
+```bash
+gh auth login
+```
+
+Then verify:
+
+```bash
+gh auth status
+```
+
+## Container is not running
+
+Start it:
+
+```bash
+docker compose up -d
+```
+
+Check its status:
+
+```bash
+docker compose ps
+```
+
+## Changes are not appearing inside Docker
+
+Verify that the repository is mounted:
+
+```bash
+ls /workspace/aris
+```
+
+Check that you are working in the correct repository and that the Compose bind mount points to the repository root.
