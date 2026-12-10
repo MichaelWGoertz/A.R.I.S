@@ -3,14 +3,14 @@
 #include <fstream>
 #include <memory>
 #include <regex>
-#include <set>
 #include <sstream>
 #include <string>
 #include <thread>
 
-#include "rclcpp/rclcpp.hpp"
-#include "geometry_msgs/msg/twist.hpp"
+#include "ament_index_cpp/get_package_share_directory.hpp"
 #include "behaviortree_cpp/bt_factory.h"
+#include "geometry_msgs/msg/twist.hpp"
+#include "rclcpp/rclcpp.hpp"
 // Optional: uncomment if using Groot2 live monitoring
 // #include "behaviortree_cpp/loggers/groot2_publisher.h"
 
@@ -58,7 +58,7 @@ private:
   rclcpp::Node::SharedPtr ros_node_;
 };
 
-// Scans the XML file and registers any unknown nodes & ports dynamically
+// Scans aris_simulation.xml and registers any unknown nodes & ports dynamically
 void autoRegisterFromXML(BT::BehaviorTreeFactory& factory,
                          const std::string& xml_path,
                          rclcpp::Node::SharedPtr ros_node)
@@ -114,7 +114,7 @@ void autoRegisterFromXML(BT::BehaviorTreeFactory& factory,
 
 void registerRealNodes(BT::BehaviorTreeFactory& factory, rclcpp::Node::SharedPtr ros_node)
 {
-  // Uncomment and add your real C++ action classes here as you implement them:
+  // Add your real C++ action classes here as you implement them:
   // factory.registerNodeType<DriveForward>("DriveForward", ros_node);
   // factory.registerNodeType<DetectPlate>("DetectPlate", ros_node);
   (void)factory;
@@ -126,7 +126,11 @@ int main(int argc, char** argv)
   rclcpp::init(argc, argv);
   auto ros_node = std::make_shared<rclcpp::Node>("bt_gazebo_bridge");
 
-  ros_node->declare_parameter<std::string>("tree_xml_path", "/path/to/your/mission_tree.xml");
+  // Resolves automatically to: <workspace>/install/aris_behavior_tree/share/aris_behavior_tree/behavior_trees/aris_simulation.xml
+  std::string default_xml =
+    ament_index_cpp::get_package_share_directory("aris_behavior_tree") + "/behavior_trees/aris_simulation.xml";
+
+  ros_node->declare_parameter<std::string>("tree_xml_path", default_xml);
   std::string xml_path = ros_node->get_parameter("tree_xml_path").as_string();
 
   auto buildTree = [&](BT::BehaviorTreeFactory& factory) -> BT::Tree {
