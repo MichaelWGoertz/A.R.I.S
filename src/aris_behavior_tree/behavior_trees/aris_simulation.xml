@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root BTCPP_format="4"
+      BTCPP_version="4.11">
+  <BehaviorTree ID="Untitled">
+    <Sequence>
+      <LoadLocations/>
+      <Repeat num_cycles="{plate_count}">
+        <Sequence>
+          <GetNextLocation/>
+          <NavigateToPose x="{plate_goal_x}"
+                          y="{plate_goal_y}"/>
+          <CalculatePose Type="welder"
+                         offset_x="{offset_x}"
+                         offset_y="{offset_y}"/>
+          <NavigateToPose x="{offset_x}"
+                          y="{offset_y}"/>
+          <CalculatePose Type="compression"
+                         offset_x="{offset_x}"
+                         offset_y="{offset_y}"/>
+          <NavigateToPose x="{offset_x}"
+                          y="{offset_y}"/>
+        </Sequence>
+      </Repeat>
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- Description of Node Models (used by Groot) -->
+  <TreeNodesModel>
+    <Action ID="CalculatePose"
+            editable="true">
+      <input_port name="Type"
+                  type="std::string"/>
+      <output_port name="offset_x"
+                   type="double"/>
+      <output_port name="offset_y"
+                   type="double"/>
+    </Action>
+    <Action ID="GetNextLocation"
+            editable="true"/>
+    <Action ID="LoadLocations"
+            editable="true"/>
+    <Action ID="NavigateToPose"
+            editable="true">
+      <input_port name="x"/>
+      <input_port name="y"/>
+    </Action>
+  </TreeNodesModel>
+
+</root>

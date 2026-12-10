@@ -8,5 +8,6 @@
         "/workspace/aris/install/aris_demo/lib/python3.10/site-packages",
         "/opt/ros/humble/lib/python3.10/site-packages",
         "/opt/ros/humble/local/lib/python3.10/dist-packages"
-    ]
+    ],
+    "cmake.sourceDirectory": "/wsl.localhost/Ubuntu/home/mwgoertz/ARIS/A.R.I.S/src/aris_behavior_tree"
 }

@@ -558,6 +558,7 @@ Enter the running Docker container:
 
 ```bash
 docker compose exec robot-dev bash
+---> this is what works for Michael : docker exec -it amr-dev bash
 ```
 
 Inside `/workspace/aris`, build `aris_demo` with `--symlink-install` so edits to URDF or launch files take effect immediately without rebuilding:
