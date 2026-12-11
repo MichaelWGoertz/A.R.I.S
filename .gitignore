@@ -15,4 +15,7 @@ __pycache__/
 
 # Operating system
 .DS_Store
-Thumbs.db
+Thumbs.dbbuild/
+install/
+log/
+*:Zone.Identifier

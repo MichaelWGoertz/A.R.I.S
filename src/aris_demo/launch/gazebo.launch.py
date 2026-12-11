@@ -51,7 +51,7 @@ def generate_launch_description():
         arguments=[
             '-topic', 'robot_description',
             '-name', 'aris_robot',
-            '-z', '0.5'
+            '-z', '0.5',
         ],
         output='screen'
     )
