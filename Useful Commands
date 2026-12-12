@@ -14,3 +14,54 @@
  #VS Code
  code . #opens the entire folder in VSCode
  code location/to/file #opens just the files you specify
+
+#Docker
+docker build -t aris-ros2-jazzy .
+./startDocker.sh
+colcon build --symlink-install
+source install/setup.bash
+
+#new docker terminal while in docker
+docker exec -it amr-dev bash
+
+#Gazebo
+ros2 launch aris_demo gazebo.launch.py
+ros2 run aris_behavior_tree bt_gazebo_bridge
+
+ros2 launch nav2_bringup navigation_launch.py use_sim_time:=true
+
+ros2 run aris_behavior_tree bt_gazebo_bridge \
+    --ros-args -p use_sim_time:=true
+
+#terminal 1
+ros2 launch aris_demo gazebo.launch.py
+
+#terminal 2
+ros2 run ros_gz_bridge parameter_bridge \
+    '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock' \
+    '/cmd_vel@geometry_msgs/msg/Twist]gz.msgs.Twist' \
+    '/odom@nav_msgs/msg/Odometry[gz.msgs.Odometry' \
+    '/tf@tf2_msgs/msg/TFMessage[gz.msgs.Pose_V'
+
+#terminal 3
+ros2 run tf2_ros static_transform_publisher \
+    --x 0 --y 0 --z 0 \
+    --roll 0 --pitch 0 --yaw 0 \
+    --frame-id map \
+    --child-frame-id odom
+
+#terminal 4
+
+#terminal 5
+ros2 launch nav2_bringup navigation_launch.py \
+    use_sim_time:=true \
+    autostart:=true \
+    params_file:=/mnt/docker_ws/A.R.I.S/src/aris_demo/config/nav2_params.yaml
+
+#terminal 6
+ros2 launch nav2_bringup rviz_launch.py \
+    use_sim_time:=true
+
+#terminal 7
+ros2 run aris_behavior_tree bt_gazebo_bridge \
+    --ros-args -p use_sim_time:=true

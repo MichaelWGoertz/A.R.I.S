@@ -1,94 +1,161 @@
 
 #pragma once
 
-#include <vector>
 #include <string>
+#include <vector>
+#include <iostream>
+#include <filesystem>
+#include <cmath>
+#include <limits>
 
 #include "behaviortree_cpp/action_node.h"
-#include "geometry_msgs/msg/pose_stamped.hpp"
-#include "tf2/LinearMath/Quaternion.h"
-#include "tf2_geometry_msgs/tf2_geometry_msgs.hpp"
+#include "ament_index_cpp/get_package_share_directory.hpp"
+#include "yaml-cpp/yaml.h"
 
-#include <yaml-cpp/yaml.h>
 
-using PlateLocations =
-    std::vector<geometry_msgs::msg::PoseStamped>;
+struct PlateLocation
+{
+	double x;
+	double y;
+	double yaw;
+};
+
+using PlateLocations = std::vector<PlateLocation>;
+
 
 class LoadLocations : public BT::SyncActionNode
 {
 public:
 
-    LoadLocations(
-        const std::string& name,
-        const BT::NodeConfig& config)
-        : BT::SyncActionNode(name, config)
-    {
-    }
+	LoadLocations(
+		const std::string& name,
+		const BT::NodeConfig& config)
+		: BT::SyncActionNode(name, config)
+	{
+	}
 
-    static BT::PortsList providedPorts()
-    {
-        return {
-            BT::InputPort<std::string>("file"),
-            BT::OutputPort<PlateLocations>("locations"),
-            BT::OutputPort<int>("count")
-        };
-    }
+	static BT::PortsList providedPorts()
+	{
+		return {
+			BT::InputPort<std::string>("file"),
+			BT::OutputPort<PlateLocations>("locations"),
+			BT::OutputPort<int>("count")
+		};
+	}
 
-    BT::NodeStatus tick() override
-    {
-        auto file = getInput<std::string>("file");
+	BT::NodeStatus tick() override
+	{
+		std::string file;
 
-        if (!file)
-        {
-            return BT::NodeStatus::FAILURE;
-        }
+		if (!getInput("file", file))
+		{
+			std::cerr
+				<< "[LoadLocations] Missing file input"
+				<< std::endl;
 
-        PlateLocations locations;
+			return BT::NodeStatus::FAILURE;
+		}
 
-        try
-        {
-            YAML::Node config =
-                YAML::LoadFile(file.value());
+		try
+		{
+			std::filesystem::path file_path(file);
 
-            for (const auto& plate : config["plates"])
-            {
-                geometry_msgs::msg::PoseStamped pose;
+			// Resolve relative filenames from package config
+			if (!file_path.is_absolute())
+			{
+				std::string package_path =
+					ament_index_cpp::get_package_share_directory(
+						"aris_behavior_tree");
 
-                pose.header.frame_id = "map";
+				file_path =
+					std::filesystem::path(package_path)
+					/ "config"
+					/ file_path;
+			}
 
-                pose.pose.position.x =
-                    plate["x"].as<double>();
+			YAML::Node config =
+				YAML::LoadFile(file_path.string());
 
-                pose.pose.position.y =
-                    plate["y"].as<double>();
+			YAML::Node plates = config["plates"];
 
-                double yaw =
-                    plate["yaw"].as<double>();
+			if (!plates || !plates.IsSequence())
+			{
+				std::cerr
+					<< "[LoadLocations] Invalid plates list"
+					<< std::endl;
 
-                tf2::Quaternion q;
-                q.setRPY(0.0, 0.0, yaw);
+				return BT::NodeStatus::FAILURE;
+			}
 
-                pose.pose.orientation = tf2::toMsg(q);
+			PlateLocations locations;
 
-                locations.push_back(pose);
-            }
-        }
-        catch (const YAML::Exception&)
-        {
-            return BT::NodeStatus::FAILURE;
-        }
+			for (const auto& plate : plates)
+			{
+				PlateLocation location;
 
-        if (locations.empty())
-        {
-            return BT::NodeStatus::FAILURE;
-        }
+				location.x = plate["x"].as<double>();
+				location.y = plate["y"].as<double>();
 
-        setOutput("locations", locations);
+				location.yaw = plate["yaw"]
+					? plate["yaw"].as<double>()
+					: 0.0;
 
-        setOutput(
-            "count",
-            static_cast<int>(locations.size()));
+				if (!std::isfinite(location.x) ||
+					!std::isfinite(location.y) ||
+					!std::isfinite(location.yaw))
+				{
+					std::cerr
+						<< "[LoadLocations] Invalid coordinates"
+						<< std::endl;
 
-        return BT::NodeStatus::SUCCESS;
-    }
+					return BT::NodeStatus::FAILURE;
+				}
+
+				locations.push_back(location);
+			}
+
+			if (locations.empty() ||
+				locations.size() >
+				static_cast<std::size_t>(
+					std::numeric_limits<int>::max()))
+			{
+				std::cerr
+					<< "[LoadLocations] Invalid plate count"
+					<< std::endl;
+
+				return BT::NodeStatus::FAILURE;
+			}
+
+			auto result_locations =
+				setOutput("locations", locations);
+
+			auto result_count =
+				setOutput(
+					"count",
+					static_cast<int>(locations.size()));
+
+			if (!result_locations || !result_count)
+			{
+				return BT::NodeStatus::FAILURE;
+			}
+
+			std::cout
+				<< "[LoadLocations] Loaded "
+				<< locations.size()
+				<< " plates from "
+				<< file_path.string()
+				<< std::endl;
+
+			return BT::NodeStatus::SUCCESS;
+		}
+		catch (const std::exception& e)
+		{
+			std::cerr
+				<< "[LoadLocations] Error: "
+				<< e.what()
+				<< std::endl;
+
+			return BT::NodeStatus::FAILURE;
+		}
+	}
 };

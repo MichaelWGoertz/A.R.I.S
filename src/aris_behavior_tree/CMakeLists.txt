@@ -16,6 +16,7 @@ find_package(tf2 REQUIRED)
 find_package(tf2_geometry_msgs REQUIRED)
 find_package(yaml-cpp REQUIRED)
 
+# BT Manager
 add_executable(bt_manager
 	src/bt_manager.cpp
 )
@@ -39,17 +40,45 @@ target_link_libraries(bt_manager
 	yaml-cpp
 )
 
+# BT Gazebo Bridge
+add_executable(bt_gazebo_bridge
+	src/bt_gazebo_bridge.cpp
+)
+
+target_include_directories(bt_gazebo_bridge PRIVATE
+	include
+)
+
+ament_target_dependencies(bt_gazebo_bridge
+	ament_index_cpp
+	rclcpp
+	rclcpp_action
+	behaviortree_cpp
+	geometry_msgs
+	nav2_msgs
+	tf2
+	tf2_geometry_msgs
+)
+
+target_link_libraries(bt_gazebo_bridge
+	yaml-cpp
+)
+
+# Install executables
 install(TARGETS
 	bt_manager
+	bt_gazebo_bridge
 	DESTINATION lib/${PROJECT_NAME}
 )
 
+# Install behavior trees and configuration files
 install(DIRECTORY
 	behavior_trees
 	config
 	DESTINATION share/${PROJECT_NAME}
 )
 
+# Install header files
 install(DIRECTORY
 	include/
 	DESTINATION include

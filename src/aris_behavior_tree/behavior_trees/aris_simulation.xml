@@ -1,49 +1,110 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<root BTCPP_format="4"
-      BTCPP_version="4.11">
-  <BehaviorTree ID="Untitled">
-    <Sequence>
-      <LoadLocations/>
-      <Repeat num_cycles="{plate_count}">
-        <Sequence>
-          <GetNextLocation/>
-          <NavigateToPose x="{plate_goal_x}"
-                          y="{plate_goal_y}"/>
-          <CalculatePose Type="welder"
-                         offset_x="{offset_x}"
-                         offset_y="{offset_y}"/>
-          <NavigateToPose x="{offset_x}"
-                          y="{offset_y}"/>
-          <CalculatePose Type="compression"
-                         offset_x="{offset_x}"
-                         offset_y="{offset_y}"/>
-          <NavigateToPose x="{offset_x}"
-                          y="{offset_y}"/>
-        </Sequence>
-      </Repeat>
-    </Sequence>
-  </BehaviorTree>
 
-  <!-- Description of Node Models (used by Groot) -->
-  <TreeNodesModel>
-    <Action ID="CalculatePose"
-            editable="true">
-      <input_port name="Type"
-                  type="std::string"/>
-      <output_port name="offset_x"
-                   type="double"/>
-      <output_port name="offset_y"
-                   type="double"/>
-    </Action>
-    <Action ID="GetNextLocation"
-            editable="true"/>
-    <Action ID="LoadLocations"
-            editable="true"/>
-    <Action ID="NavigateToPose"
-            editable="true">
-      <input_port name="x"/>
-      <input_port name="y"/>
-    </Action>
-  </TreeNodesModel>
+<?xml version="1.0"?>
+
+<root BTCPP_format="4"
+      main_tree_to_execute="MainTree">
+
+    <BehaviorTree ID="MainTree">
+
+        <Sequence>
+
+            <LoadLocations
+                file="plate_locations.yaml"
+                locations="{plate_locations}"
+                count="{plate_count}"/>
+
+            <Repeat num_cycles="{plate_count}">
+
+                <Sequence>
+
+                    <GetNextLocation
+                        locations="{plate_locations}"
+                        current_x="{current_x}"
+                        current_y="{current_y}"
+                        current_yaw="{current_yaw}"/>
+
+                    <!-- Align Sensor -->
+                    <CalculatePose
+                        Type="sensor"
+                        offset_x="{offset_x}"
+                        offset_y="{offset_y}"/>
+
+                    <NavigateToPose
+                        current_x="{current_x}"
+                        current_y="{current_y}"
+                        current_yaw="{current_yaw}"
+                        offset_x="{offset_x}"
+                        offset_y="{offset_y}"/>
+
+                    <!-- Align Welder -->
+                    <CalculatePose
+                        Type="welder"
+                        offset_x="{offset_x}"
+                        offset_y="{offset_y}"/>
+
+                    <NavigateToPose
+                        current_x="{current_x}"
+                        current_y="{current_y}"
+                        current_yaw="{current_yaw}"
+                        offset_x="{offset_x}"
+                        offset_y="{offset_y}"/>
+
+                    <!-- Simulate Welding -->
+                    <Sleep msec="5000"/>
+
+                    <!-- Align Compression Plate -->
+                    <CalculatePose
+                        Type="compression"
+                        offset_x="{offset_x}"
+                        offset_y="{offset_y}"/>
+
+                    <NavigateToPose
+                        current_x="{current_x}"
+                        current_y="{current_y}"
+                        current_yaw="{current_yaw}"
+                        offset_x="{offset_x}"
+                        offset_y="{offset_y}"/>
+
+                    <!-- Simulate Compression -->
+                    <Sleep msec="10000"/>
+
+                </Sequence>
+
+            </Repeat>
+
+        </Sequence>
+
+    </BehaviorTree>
+
+    <TreeNodesModel>
+
+        <Action ID="LoadLocations">
+            <input_port name="file"/>
+            <output_port name="locations"/>
+            <output_port name="count" type="int"/>
+        </Action>
+
+        <Action ID="GetNextLocation">
+            <input_port name="locations"/>
+            <output_port name="current_x" type="double"/>
+            <output_port name="current_y" type="double"/>
+            <output_port name="current_yaw" type="double"/>
+        </Action>
+
+        <Action ID="CalculatePose">
+            <input_port name="Type" type="std::string"/>
+            <output_port name="offset_x" type="double"/>
+            <output_port name="offset_y" type="double"/>
+        </Action>
+
+        <Action ID="NavigateToPose">
+            <input_port name="current_x" type="double"/>
+            <input_port name="current_y" type="double"/>
+            <input_port name="current_yaw" type="double"/>
+            <input_port name="offset_x" type="double"/>
+            <input_port name="offset_y" type="double"/>
+        </Action>
+
+    </TreeNodesModel>
 
 </root>
